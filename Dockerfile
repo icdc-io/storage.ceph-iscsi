@@ -1,6 +1,6 @@
 FROM quay.io/ceph/ceph:v18
 
-COPY patch/rbd-target-api.patch /tmp/fix-rbd.patch
+COPY patches/rbd-target-api.patch /tmp/fix-rbd.patch
 
 RUN dnf install -y patch nftables iproute \
     && patch -p0 --fuzz=2 /usr/bin/rbd-target-api < /tmp/fix-rbd.patch \
