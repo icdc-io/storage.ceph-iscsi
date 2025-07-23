@@ -1,0 +1,107 @@
+-- original.py 2025-07-18 16:50:51.720536486 +0200
++++ rbd-target-api.py   2025-07-23 09:46:56.584838218 +0200
+@@ -1,9 +1,9 @@
+-#!/usr/bin/python3 -s
++#!/usr/bin/env python3
+
+ import sys
+ import os
+ import signal
+ import json
+ import logging
+ import logging.handlers
+ from logging.handlers import RotatingFileHandler
+@@ -2120,18 +2120,83 @@
+                                                   mutual_username=mutual_username,
+                                                   mutual_password=mutual_password,
+                                                   committing_host=committing_host,
+                                                   target_iqn=target_iqn)
+
+         return jsonify(message=status_text), status_code
+
++import subprocess
++from rtslib_fb.root import RTSRoot
++
++
++def logout(func):
++    @wraps(func)
++    def wrapper(*args, **kwargs):
++        client_iqn = kwargs.get("client_iqn")
++        root = RTSRoot()
++        session = next(
++            (s for s in root.sessions
++             if s["parent_nodeacl"].node_wwn == client_iqn),
++            None
++        )
++        if session:
++            ip_address = session["connections"][0]["address"]
++            logger.debug(f"Session found for client_iqn={kwargs.get('client_iqn')}, ip={ip_address}")
++            logger.info("Try to logout client from system.")
++
++            logger.info("Creating nft table 'filter' if not exist")
++            subprocess.run(
++                f"sudo nft add table inet filter",
++                shell=True, stderr=subprocess.DEVNULL  # Ignore if already exist
++            )
++
++            logger.info("Creating nft chain 'filter input' for block client if not exist")
++            subprocess.run(
++                f"sudo nft add chain inet filter input '{{ type filter hook input priority 0; }}'",
++                shell=True, stderr=subprocess.DEVNULL  # Ignore if already exist
++            )
++
++            logger.info(f"Adding rule to reject TCP port 3260 from {ip_address}")
++            subprocess.run(
++                f"nft add rule inet filter input ip saddr {ip_address} tcp dport 3260 reject",
++                shell=True
++            )
++
++            logger.info(f"Kill connection with {ip_address}:3260")
++            subprocess.run(
++                f"ss -tpn -K sport = :3260 and dst {ip_address}",
++                shell=True,
++            )
++
++            try:
++                for attempt in range(10):
++                    logger.debug(f"Check that {ip_address} is logged out. {attempt+1}/10")
++                    if not any(s for s in root.sessions
++                               if s["parent_nodeacl"].node_wwn == kwargs.get("client_iqn")):
++                        logger.info(f"{ip_address} successfully logged out.")
++                        break
++                    time.sleep(2)
++                return func(*args, **kwargs)
++            finally:
++                logger.info("Flushing nft rules from chain 'filter input'")
++                time.sleep(1)
++                subprocess.run(
++                    "sudo nft flush chain inet filter input",
++                    shell=True
++                )
++        return func(*args, **kwargs)
++
++    return wrapper
++
++
+ @app.route('/api/client/<target_iqn>/<client_iqn>', methods=['PUT', 'DELETE'])
+ @requires_restricted_auth
++@logout
+ def client(target_iqn, client_iqn):
+     """
+     Handle the client create/delete actions across gateways
+     :param target_iqn: (str) IQN of the target
+     :param client_iqn: (str) IQN of the client to create or delete
+     **RESTRICTED**
+     Examples:
+     TARGET_IQN = iqn.2017-08.org.ceph:iscsi-gw
+@@ -3017,8 +3082,9 @@
+     # config is set in the outer scope, so it's easily accessible to all
+     # api functions
+     config = Config(logger)
+     if config.error:
+         logger.error(config.error_msg)
+         halt("Unable to open/read the configuration object")
+     else:
+         main()
++
+
