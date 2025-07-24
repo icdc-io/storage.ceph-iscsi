@@ -1,5 +1,5 @@
--- original.py 2025-07-18 16:50:51.720536486 +0200
-+++ rbd-target-api.py   2025-07-23 09:46:56.584838218 +0200
+--- original.py	2025-07-18 16:50:51.720536486 +0200
++++ rbd-target-api.py	2025-07-23 09:46:56.584838218 +0200
 @@ -1,9 +1,9 @@
 -#!/usr/bin/python3 -s
 +#!/usr/bin/env python3
@@ -18,6 +18,7 @@
                                                    target_iqn=target_iqn)
 
          return jsonify(message=status_text), status_code
+
 
 +import subprocess
 +from rtslib_fb.root import RTSRoot
@@ -104,4 +105,3 @@
      else:
          main()
 +
-
