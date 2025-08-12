@@ -1,0 +1,24 @@
+stages:
+  - build
+
+build-dev:
+  stage: build
+  image: registry.gitlab.com/podman/stable:latest
+  script:
+    - podman build -t ceph-iscsi:latest .
+    # - echo $NEXUS_PASSWORD | podman login artifactory.icz.icdc.io -u $NEXUS_USERNAME --password-stdin
+    - podman push artifactory.icz.icdc.io/sys-docker/storage/ceph-iscsi:latest
+  only:
+    - dev
+  #variables:
+  #  NEXUS_USERNAME: $NEXUS_USERNAME
+  #  NEXUS_PASSWORD: $NEXUS_PASSWORD
+
+build-prod:
+  stage: build
+  image: registry.gitlab.com/podman/stable:latest
+  script:
+    - podman build -t ceph-iscsi:v18 .
+    - podman push artifactory.icz.icdc.io/sys-docker/storage/ceph-iscsi:v18
+  only:
+    - master
