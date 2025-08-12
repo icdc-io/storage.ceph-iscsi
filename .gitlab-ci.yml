@@ -1,28 +1,20 @@
 stages:
   - build
 
-build-dev:
+variables:
+  RELEASE_IMAGE_TAG: v18
+  DOCKER_REPO: artifactory.icz.icdc.io/sys-docker/storage
+
+build:
   stage: build
   tags:
     - ceph-iscsi
   image: registry.gitlab.com/podman/stable:latest
   script:
-    - podman build -t ceph-iscsi:latest .
-    # - echo $NEXUS_PASSWORD | podman login artifactory.icz.icdc.io -u $NEXUS_USERNAME --password-stdin
-    - podman push artifactory.icz.icdc.io/sys-docker/storage/ceph-iscsi:latest
+    - '[[ "$CI_COMMIT_BRANCH" == "master" ]] && export IMAGE_TAG=${RELEASE_IMAGE_TAG} || export IMAGE_TAG=latest'
+    - podman build -t ceph-iscsi:${IMAGE_TAG} .
+    - podman tag ceph-iscsi:${IMAGE_TAG} ${DOCKER_REPO}/ceph-iscsi:latest
+    - podman push ${DOCKER_REPO}/ceph-iscsi:latest
   only:
     - dev
-  #variables:
-  #  NEXUS_USERNAME: $NEXUS_USERNAME
-  #  NEXUS_PASSWORD: $NEXUS_PASSWORD
-
-build-prod:
-  stage: build
-  tags:
-    - ceph-iscsi
-  image: registry.gitlab.com/podman/stable:latest
-  script:
-    - podman build -t ceph-iscsi:v18 .
-    - podman push artifactory.icz.icdc.io/sys-docker/storage/ceph-iscsi:v18
-  only:
     - master
