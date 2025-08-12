@@ -3,6 +3,8 @@ stages:
 
 build-dev:
   stage: build
+  tags:
+    - ceph-iscsi
   image: registry.gitlab.com/podman/stable:latest
   script:
     - podman build -t ceph-iscsi:latest .
@@ -16,6 +18,8 @@ build-dev:
 
 build-prod:
   stage: build
+  tags:
+    - ceph-iscsi
   image: registry.gitlab.com/podman/stable:latest
   script:
     - podman build -t ceph-iscsi:v18 .
