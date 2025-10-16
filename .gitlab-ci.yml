@@ -3,18 +3,18 @@ stages:
 
 variables:
   RELEASE_IMAGE_TAG: v18
-  DOCKER_REPO: artifactory.icz.icdc.io/sys-docker/storage
+  IMAGE_REPO: artifactory.icz.icdc.io/sys-docker/storage
 
+# Build on shell runner with podman installed
 build:
   stage: build
   tags:
     - ceph-iscsi
-  image: registry.gitlab.com/podman/stable:latest
   script:
     - '[[ "$CI_COMMIT_BRANCH" == "master" ]] && export IMAGE_TAG=${RELEASE_IMAGE_TAG} || export IMAGE_TAG=latest'
     - podman build -t ceph-iscsi:${IMAGE_TAG} .
-    - podman tag ceph-iscsi:${IMAGE_TAG} ${DOCKER_REPO}/ceph-iscsi:latest
-    - podman push ${DOCKER_REPO}/ceph-iscsi:latest
+    - podman tag ceph-iscsi:${IMAGE_TAG} ${IMAGE_REPO}/ceph-iscsi:latest
+    - podman push ${IMAGE_REPO}/ceph-iscsi:latest
   only:
     - dev
     - master
