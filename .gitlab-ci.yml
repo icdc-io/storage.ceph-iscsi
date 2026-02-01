@@ -14,5 +14,7 @@ build:
   tags:
     - ceph-iscsi
   script:
-    - podman build -t ${IMAGE_NAME} --build-arg BASE_IMAGE="${BASE_REGISTRY}/ceph:${CI_COMMIT_REF_SLUG%%-*}" .
+    - BASE_IMAGE_TAG="${CI_COMMIT_REF_SLUG%%-*}"
+    - '[ -z "$BASE_IMAGE_TAG" ] && BASE_IMAGE_TAG="latest"'
+    - podman build -t ${IMAGE_NAME} --build-arg BASE_IMAGE="${BASE_REGISTRY}/ceph:${BASE_IMAGE_TAG}" .
     - podman push ${IMAGE_NAME}
