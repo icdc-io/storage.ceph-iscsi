@@ -1,4 +1,5 @@
-FROM quay.io/ceph/ceph:v18
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE:-quay.io/ceph/ceph:latest}
 
 COPY patches/rbd-target-api.patch /tmp/fix-rbd.patch
 
