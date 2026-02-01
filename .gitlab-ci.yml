@@ -4,11 +4,9 @@ stages:
 # all branch names must start from base ceph version, e.g. v18, v18-dev, v19, v19-dev, etc.
 
 variables:
-  IMAGE_TAG: "$CI_COMMIT_REF_NAME"
   BASE_REGISTRY: "quay.io/ceph"
   SERVICE_GROUP: "storage"
-  BASE_IMAGE: "$BASE_REGISTRY/ceph:$CI_COMMIT_REF_NAME"
-  IMAGE_NAME: "$CI_REGISTRY/$SERVICE_GROUP/$CI_PROJECT_NAME:$IMAGE_TAG"
+  IMAGE_NAME: "$CI_REGISTRY/$SERVICE_GROUP/$CI_PROJECT_NAME:$CI_COMMIT_REF_SLUG"
 
 # Build on shell runner with podman installed
 build:
@@ -16,5 +14,5 @@ build:
   tags:
     - ceph-iscsi
   script:
-    - podman build -t ${IMAGE_NAME} --build-arg BASE_IMAGE="${BASE_REGISTRY}/ceph:${IMAGE_TAG%%-*}" .
+    - podman build -t ${IMAGE_NAME} --build-arg BASE_IMAGE="${BASE_REGISTRY}/ceph:${CI_COMMIT_REF_SLUG%%-*}" .
     - podman push ${IMAGE_NAME}
